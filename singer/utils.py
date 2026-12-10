@@ -15,11 +15,23 @@ from singer.catalog import Catalog
 DATETIME_PARSE = "%Y-%m-%dT%H:%M:%SZ"
 DATETIME_FMT = "%04Y-%m-%dT%H:%M:%S.%fZ"
 DATETIME_FMT_SAFE = "%Y-%m-%dT%H:%M:%S.%fZ"
+# dateutil's lenient parser is super-linear on long separator-delimited input,
+# so reject anything longer than any realistic date/time string.
+MAX_DATETIME_STR_LEN = 256
+
+
+def _check_datetime_str(dtime):
+    if not isinstance(dtime, (str, bytes, bytearray)):
+        raise ValueError("Expected a date-time string, got {}".format(type(dtime).__name__))
+    if len(dtime) > MAX_DATETIME_STR_LEN:
+        raise ValueError("Date-time string too long ({} chars, max {})".format(
+            len(dtime), MAX_DATETIME_STR_LEN))
 
 def now():
     return datetime.datetime.utcnow().replace(tzinfo=pytz.UTC)
 
 def strptime_with_tz(dtime):
+    _check_datetime_str(dtime)
     d_object = dateutil.parser.parse(dtime)
     if d_object.tzinfo is None:
         return d_object.replace(tzinfo=pytz.UTC)
@@ -58,6 +70,7 @@ def strptime(dtime):
     return datetime.datetime.strptime(dtime, DATETIME_PARSE)
 
 def strptime_to_utc(dtimestr):
+    _check_datetime_str(dtimestr)
     d_object = dateutil.parser.parse(dtimestr)
     if d_object.tzinfo is None:
         return d_object.replace(tzinfo=pytz.UTC)
