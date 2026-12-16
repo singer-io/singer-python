@@ -26,7 +26,7 @@ class TestStrptimeLimits(unittest.TestCase):
 
     def test_rejects_non_string(self):
         for fn in (u.strptime_to_utc, u.strptime_with_tz):
-            with self.assertRaises(ValueError):
+            with self.assertRaises(TypeError):
                 fn(12345)
 
     def test_bytes(self):

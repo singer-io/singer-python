@@ -22,7 +22,7 @@ MAX_DATETIME_STR_LEN = 256
 
 def _check_datetime_str(dtime):
     if not isinstance(dtime, (str, bytes, bytearray)):
-        raise ValueError("Expected a date-time string, got {}".format(type(dtime).__name__))
+        raise TypeError("Expected a date-time string, got {}".format(type(dtime).__name__))
     if len(dtime) > MAX_DATETIME_STR_LEN:
         raise ValueError("Date-time string too long ({} chars, max {})".format(
             len(dtime), MAX_DATETIME_STR_LEN))
