@@ -1,4 +1,6 @@
 import io
+import logging
+from unittest import mock
 import sys
 import unittest
 import decimal
@@ -321,6 +323,51 @@ class TestTransform(unittest.TestCase):
         badnull = {'percentage': None}
         with self.assertRaises(SchemaMismatch):
             self.assertEqual({'percentage':None}, transform(badnull, schema))
+
+class TestTransformerErrorState(unittest.TestCase):
+    MULTI_TYPE = {"type": "object", "properties": {
+        "f": {"type": ["null", "array", "string"], "items": {"type": "integer"}}}}
+    ANY_OF = {"type": "object", "properties": {
+        "f": {"anyOf": [{"type": "array", "items": {"type": "integer"}},
+                        {"type": "string"}]}}}
+
+    def test_no_errors_retained_after_success(self):
+        for schema in (self.MULTI_TYPE, self.ANY_OF):
+            trans = Transformer()
+            for _ in range(3):
+                trans.transform({"f": ["a", "b", "c"]}, schema)
+                self.assertEqual([], trans.errors)
+
+    def test_schema_mismatch_only_describes_failing_record(self):
+        trans = Transformer()
+        trans.transform({"f": ["a", "b"]}, self.ANY_OF)
+        with self.assertRaises(SchemaMismatch) as ctx:
+            trans.transform({"f": None}, {"type": "object", "properties": {
+                "f": {"type": "integer"}}})
+        self.assertNotIn("f.0", str(ctx.exception))
+        self.assertEqual([[], ["f"]], sorted(e.path for e in trans.errors))
+
+    def test_errors_reset_between_failing_records(self):
+        trans = Transformer()
+        schema = {"type": "object", "properties": {"f": {"type": "integer"}}}
+        for _ in range(2):
+            with self.assertRaises(SchemaMismatch):
+                trans.transform({"f": "x"}, schema)
+            self.assertEqual(2, len(trans.errors))
+
+    def test_log_warning_skips_formatting_when_debug_disabled(self):
+        trans = Transformer()
+        trans.removed.add("a.b")
+        logger = logging.getLogger("singer.transform")
+        old = logger.level
+        logger.setLevel(logging.INFO)
+        try:
+            with mock.patch("singer.transform.sorted", create=True) as srt:
+                trans.log_warning()
+            srt.assert_not_called()
+        finally:
+            logger.setLevel(old)
+
 
 class TestTransformsWithMetadata(unittest.TestCase):
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.9.2
+  * Fix `Transformer` retaining validation errors across records: errors from failed `type`/`anyOf` alternatives are discarded, and `errors` is reset on each `transform()` call, so memory no longer grows over a sync and `SchemaMismatch` only describes the failing record
+  * Skip building the `Transformer.log_warning` path summaries when DEBUG logging is disabled
+
 ## 6.9.1
   * Reject over-long (>256 chars) input with `ValueError` and non-string input with `TypeError` in `strptime_to_utc` and `strptime_with_tz`, and truncate the value in the `string_to_datetime` warning, to avoid quadratic CPU use in dateutil
 

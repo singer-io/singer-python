@@ -99,6 +99,11 @@ class Transformer:
         self.errors = []
 
     def log_warning(self):
+        # Building the summaries sorts and joins every tracked path, so skip
+        # it entirely when the messages would be discarded.
+        if not LOGGER.isEnabledFor(logging.DEBUG):
+            return
+
         if self.filtered:
             LOGGER.debug("Filtered %s paths during transforms "
                          "as they were unsupported or not selected:\n\t%s",
@@ -148,6 +153,10 @@ class Transformer:
     def transform(self, data, schema, metadata=None):
         data = self.filter_data_by_metadata(data, metadata)
 
+        # Errors are per-record: don't carry them (or the data they reference)
+        # over from a previous call.
+        self.errors = []
+
         success, transformed_data = self.transform_recur(data, schema, [])
         if not success:
             raise SchemaMismatch(self.errors)
@@ -170,9 +179,13 @@ class Transformer:
             types.remove("null")
             types.append("null")
 
+        num_errors = len(self.errors)
         for typ in types:
             success, transformed_data = self._transform(data, typ, schema, path)
             if success:
+                # Errors from earlier alternatives (e.g. children of a failed
+                # array/object attempt) are irrelevant now that one matched.
+                del self.errors[num_errors:]
                 return success, transformed_data
         else: # pylint: disable=useless-else-on-loop
             # exhaused all types and didn't return, so we failed :-(
@@ -181,12 +194,16 @@ class Transformer:
 
     def _transform_anyof(self, data, schema, path):
         subschemas = schema['anyOf']
+        num_errors = len(self.errors)
         for subschema in subschemas:
             success, transformed_data = self.transform_recur(data, subschema, path)
             if success:
+                del self.errors[num_errors:]
                 return success, transformed_data
             else:
-                self.errors.pop()
+                # Discard everything the failed alternative recorded, not just
+                # its own error, so nothing leaks into later records/messages.
+                del self.errors[num_errors:]
         else: # pylint: disable=useless-else-on-loop
             # exhaused all schemas and didn't return, so we failed :-(
             self.errors.append(Error(path, data, schema, logging_level=LOGGER.level))
