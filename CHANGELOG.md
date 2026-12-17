@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.9.1
+  * Reject over-long (>256 chars) input with `ValueError` and non-string input with `TypeError` in `strptime_to_utc` and `strptime_with_tz`, and truncate the value in the `string_to_datetime` warning, to avoid quadratic CPU use in dateutil
+
 ## 6.9.0
   * Suppress the `Skipping stream` log when `SINGER_SUPPRESS_SKIPPED_STREAM_LOG=true`
 
