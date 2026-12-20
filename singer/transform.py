@@ -3,6 +3,7 @@ import decimal
 import logging
 import re
 from jsonschema import RefResolver
+import simplejson as json
 
 import singer.metadata
 from singer.logger import get_logger
@@ -306,6 +307,8 @@ class Transformer:
         elif typ == "string":
             if data is not None:
                 try:
+                    if isinstance(data, dict):
+                        return True, json.dumps(data, allow_nan=False)
                     return True, str(data)
                 except:
                     return False, None

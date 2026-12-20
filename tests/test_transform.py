@@ -14,6 +14,14 @@ class TestTransform(unittest.TestCase):
         self.assertEqual(123, transform('123', schema))
         self.assertEqual(1234, transform('1,234', schema))
 
+    def test_object_transformed_to_string_is_json(self):
+        schema = {'type': 'object', 'properties': {'payload': {'type': 'string'}}}
+        payload = {'active': True, 'note': None, 'text': 'a "quote"\n'}
+
+        result = transform({'payload': payload}, schema)
+
+        self.assertEqual(payload, json.loads(result['payload']))
+
     def test_nested_transform(self):
         schema =  {"type": "object",
                    "properties": {"addrs": {"type": "array",
