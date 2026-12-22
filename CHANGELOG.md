@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.10.0
+  * Transformer: a null or empty string in a nullable boolean field is now written as null. It was written as `false`
+  * Transformer: a null or empty string in a boolean field that is not nullable now raises `SchemaMismatch`, as null does for the other types. It was written as `false`
+
 ## 6.9.1
   * Reject over-long (>256 chars) input with `ValueError` and non-string input with `TypeError` in `strptime_to_utc` and `strptime_with_tz`, and truncate the value in the `string_to_datetime` warning, to avoid quadratic CPU use in dateutil
 

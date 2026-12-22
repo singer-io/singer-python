@@ -54,6 +54,22 @@ class TestTransform(unittest.TestCase):
         self.assertEqual(None, transform('', {'type': ['null']}))
         self.assertEqual(None, transform(None, {'type': ['null']}))
 
+    def test_boolean_transform(self):
+        for schema in ({'type': 'boolean'}, {'type': ['null', 'boolean']}):
+            for value, expected in [(True, True), ('true', True), (1, True),
+                                    (False, False), ('false', False), ('False', False), (0, False)]:
+                with self.subTest(schema=schema, value=value):
+                    self.assertIs(expected, transform(value, schema))
+
+    def test_boolean_empty_string_transform(self):
+        self.assertIsNone(transform('', {'type': ['null', 'boolean']}))
+        self.assertEqual('', transform('', {'type': ['null', 'boolean', 'string']}))
+
+    def test_boolean_not_nullable_rejects_null_and_empty_string(self):
+        for value in (None, ''):
+            with self.subTest(value=value), self.assertRaises(SchemaMismatch):
+                transform(value, {'type': 'boolean'})
+
     def test_datetime_transform(self):
         schema = {"type": "string", "format": "date-time"}
         string_datetime = "2017-01-01T00:00:00Z"
